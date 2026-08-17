@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Testing
+.pytest_cache/
+.coverage
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Application data
+storage/*.db
+storage/*.db-shm
+storage/*.db-wal
+storage/uploads/*
+storage/sessions/*
+
+# IDE files
+.vscode/
+.idea/
+
+# Generated / run artifacts
+graphify-out/
+collect_out.txt
+fullrun_out.txt
+note.txt
+minnibrandshome.html
+
+# Local tooling / agent dirs
+.opencode/
+.kilo/
+.kombai/
+New folder/
+skill/
+skills/

@@ -1,0 +1,1283 @@
+# DEVELOPMENT RULES
+# WhatsApp Automation for Leads
+
+Version: 1.0
+Status: ACTIVE
+Project Stage: Phase 8 Complete → Phase 9+
+Primary Rule: Understand before changing. Verify before declaring complete.
+
+---
+
+# 1. PROJECT PURPOSE
+
+This project is a desktop/local-first WhatsApp campaign automation system.
+
+Core workflow:
+
+    Lead Import
+        ↓
+    Contact Management
+        ↓
+    Template
+        ↓
+    Campaign
+        ↓
+    Message Job Snapshot
+        ↓
+    Campaign Worker
+        ↓
+    MessagingConnector
+        ↓
+    WhatsAppWebConnector
+        ↓
+    BrowserExecutor
+        ↓
+    BrowserTransport
+        ↓
+    WhatsApp Web
+
+The application must remain maintainable, testable, modular, and safe to extend.
+
+---
+
+# 2. CURRENT PROJECT STATUS
+
+## Completed
+
+- Phase 0 — Configuration/Foundation
+- Phase 1 — Database/Repositories
+- Phase 2 — CSV/Lead Import
+- Phase 3 — Template System
+- Phase 4 — Campaign Creation
+- Phase 5 — Campaign State/Queue
+- Phase 6 — Mock Worker + Connector
+- Phase 7 — Campaign UI
+- Phase 8 — WhatsApp Web Connector
+
+## Current target
+
+Phase 9 — Integration + E2E Testing
+
+Do not start a new feature phase until the previous phase has:
+
+1. Implementation
+2. Tests
+3. Regression verification
+4. Documentation
+5. Architecture verification
+
+---
+
+# 3. GOLDEN RULE
+
+AI MUST NOT modify code simply because it "looks better".
+
+Before changing anything:
+
+1. Inspect the existing implementation.
+2. Identify dependencies.
+3. Identify callers.
+4. Identify tests.
+5. Understand the intended architecture.
+6. Determine whether the requested change actually requires modification.
+7. Make the smallest safe change.
+
+Never rewrite an existing module merely to make it cleaner.
+
+---
+
+# 4. AI DEVELOPMENT WORKFLOW
+
+Every AI coding task MUST follow this sequence:
+
+    INSPECT
+       ↓
+    UNDERSTAND
+       ↓
+    PLAN
+       ↓
+    IMPLEMENT
+       ↓
+    TEST
+       ↓
+    REGRESSION
+       ↓
+    AUDIT
+       ↓
+    DOCUMENT
+       ↓
+    COMPLETE
+
+AI must NOT skip directly from request → implementation.
+
+---
+
+# 5. PHASE WORKFLOW
+
+For every phase create:
+
+    PHASE_X_PLAN.md
+    PHASE_X_DECISIONS.md
+    PHASE_X_VERIFICATION.md
+
+Optional:
+
+    PHASE_X_ARCHITECTURE.md
+
+The phase plan defines what SHOULD exist.
+
+The verification report defines what ACTUALLY exists.
+
+Never confuse the two.
+
+---
+
+# 6. BEFORE CODING
+
+The AI must inspect:
+
+## Repository
+
+- Git root
+- Current branch
+- Git status
+- Existing commits
+- Project directory
+- Python version
+- Virtual environment
+
+## Application
+
+Inspect relevant:
+
+- config
+- models
+- repositories
+- services
+- workers
+- messaging
+- UI
+- tests
+
+## Dependencies
+
+Check:
+
+- requirements.txt
+- installed packages
+- imports
+- runtime dependencies
+
+## Tests
+
+Run:
+
+    pytest --collect-only -q
+
+Then:
+
+    pytest -q
+
+If test collection fails, fix the environment/dependency problem
+before interpreting application failures.
+
+---
+
+# 7. NEVER TRUST PREVIOUS AI REPORTS BLINDLY
+
+AI-generated reports are evidence, not truth.
+
+If a previous agent says:
+
+    "Phase complete"
+
+the next agent must verify it.
+
+Check:
+
+- files
+- implementations
+- imports
+- callers
+- tests
+- runtime behavior
+- architecture
+
+Do not rely on summaries alone.
+
+---
+
+# 8. ARCHITECTURE FIRST
+
+The project uses layered architecture.
+
+Preferred dependency direction:
+
+    UI
+     ↓
+    Service
+     ↓
+    Worker
+     ↓
+    Messaging abstraction
+     ↓
+    Connector
+     ↓
+    Browser abstraction
+     ↓
+    Transport
+     ↓
+    External system
+
+Lower layers must NOT depend upward.
+
+---
+
+# 9. CURRENT ARCHITECTURE
+
+## UI
+
+Location:
+
+    app/ui/
+
+Responsibilities:
+
+- Display data
+- Collect user actions
+- Call services
+- Display errors/state
+
+UI must NOT:
+
+- directly access Playwright
+- directly control browser sessions
+- manipulate database sessions
+- implement campaign business rules
+
+---
+
+# 10. SERVICES
+
+Location:
+
+    app/services/
+
+Responsibilities:
+
+- Business orchestration
+- Campaign lifecycle
+- Application-level state
+- Dependency coordination
+
+Services must NOT:
+
+- contain browser selectors
+- directly manipulate Playwright
+- implement UI rendering
+- duplicate repository logic unnecessarily
+
+---
+
+# 11. WORKER
+
+Location:
+
+    app/worker/
+
+The CampaignWorker owns:
+
+- job selection
+- job processing
+- campaign state handling
+- pause/stop behavior
+- retry/attempt semantics
+- delay between sends
+- failure isolation
+
+The worker must communicate with messaging only through:
+
+    MessagingConnector
+
+The worker must NOT know:
+
+- Playwright
+- browser selectors
+- QR codes
+- browser threads
+- WhatsApp Web DOM
+- transport implementations
+
+DO NOT modify the worker merely to support a new connector.
+
+---
+
+# 12. MESSAGING ABSTRACTION
+
+Location:
+
+    app/messaging/base.py
+
+MessagingConnector is a stable contract.
+
+Required methods:
+
+    connect()
+    is_connected()
+    send_message()
+    disconnect()
+
+SendResult contains:
+
+    success
+    message_id
+    error
+
+This interface is a compatibility boundary.
+
+Do NOT change it casually.
+
+Any change to this interface requires:
+
+1. Architecture review
+2. MockConnector review
+3. Worker review
+4. WhatsAppWebConnector review
+5. Full regression
+
+---
+
+# 13. CONNECTORS
+
+Current providers include:
+
+    MockConnector
+    WhatsAppWebConnector
+
+Connector responsibilities:
+
+- Translate generic messaging operations into provider-specific operations.
+- Hide provider implementation details.
+- Return SendResult.
+- Manage connector-level lifecycle.
+
+Connector MUST NOT:
+
+- access UI
+- modify campaign state
+- modify database records
+- contain campaign business logic
+
+---
+
+# 14. WHATSAPP WEB ARCHITECTURE
+
+The WhatsApp implementation is intentionally layered.
+
+    WhatsAppWebConnector
+            ↓
+    BrowserExecutor
+            ↓
+    BrowserTransport
+            ↓
+    PlaywrightTransport
+            ↓
+    WhatsApp Web
+
+Responsibilities:
+
+## WhatsAppWebConnector
+
+Owns:
+
+- MessagingConnector implementation
+- connector lifecycle
+- translation of generic commands
+- connection result mapping
+- send result mapping
+
+## BrowserExecutor
+
+Owns:
+
+- browser owner thread
+- command queue
+- command execution
+- timeout handling
+- browser death detection
+- shutdown
+
+## BrowserTransport
+
+Owns:
+
+- actual browser automation
+- WhatsApp Web interaction
+- selectors
+- browser-specific operations
+
+Never collapse these layers for convenience.
+
+---
+
+# 15. BROWSER THREAD RULE
+
+Playwright objects must remain owned by the BrowserExecutor owner thread.
+
+Do NOT:
+
+- access Playwright objects from worker threads
+- pass Playwright Page objects around
+- create multiple owners for the same browser session
+- add random locks around Playwright objects
+
+The ownership model is:
+
+    One BrowserExecutor
+            ↓
+    One owner thread
+            ↓
+    One live browser transport/session
+
+---
+
+# 16. SESSION OWNERSHIP
+
+There must be one authoritative WhatsApp session.
+
+Avoid:
+
+    Campaign A → Browser 1
+    Campaign B → Browser 2
+    Streamlit rerun → Browser 3
+
+Preferred model:
+
+    WhatsAppService
+          ↓
+    shared connector
+          ↓
+    shared BrowserExecutor
+          ↓
+    shared WhatsApp session
+
+Multiple application instances must not silently create competing WhatsApp sessions.
+
+---
+
+# 17. WHATSAPP SERVICE
+
+WhatsAppService owns application-level WhatsApp state.
+
+Responsibilities:
+
+- provider selection
+- connector lifecycle
+- connection state
+- QR state
+- session ownership
+- session lock
+- reconnect lifecycle
+- shutdown behavior
+- exposing state to UI
+
+It is the application-level authority for WhatsApp connection state.
+
+UI should ask WhatsAppService for state.
+
+UI should NOT inspect connector internals directly.
+
+---
+
+# 18. CONFIGURATION RULES
+
+Configuration belongs in:
+
+    app/config.py
+
+Environment documentation belongs in:
+
+    .env.example
+
+Do NOT scatter environment variable reads throughout the application.
+
+Bad:
+
+    os.getenv(...) everywhere
+
+Good:
+
+    .env
+      ↓
+    AppSettings
+      ↓
+    Services / components
+
+Every new environment variable must have:
+
+1. AppSettings field
+2. Default value
+3. Environment parsing
+4. .env.example documentation
+5. Test coverage where appropriate
+
+---
+
+# 19. DATABASE RULES
+
+Repositories own database access.
+
+Services own business operations.
+
+Do NOT put SQL directly into:
+
+- UI
+- worker
+- connectors
+- browser transport
+
+Use repositories.
+
+Database schema changes require:
+
+1. Model inspection
+2. Migration/schema strategy
+3. Existing test review
+4. Regression testing
+
+---
+
+# 20. MESSAGE SNAPSHOT RULE
+
+Once a MessageJob has been created, its message payload is a snapshot.
+
+Worker MUST send:
+
+    job.message
+
+It must NOT re-render the template during sending.
+
+Reason:
+
+Campaign execution must be deterministic.
+
+Changing a template after queue creation must not silently change queued messages.
+
+---
+
+# 21. IDEMPOTENCY RULE
+
+SENT jobs must never be automatically resent.
+
+Worker processes:
+
+    PENDING
+
+Worker does not resend:
+
+    SENT
+
+Any change to job-processing behavior requires idempotency tests.
+
+---
+
+# 22. FAILURE ISOLATION RULE
+
+One failed message must not automatically terminate the campaign worker.
+
+Expected behavior:
+
+    Job A → SENT
+    Job B → FAILED
+    Job C → SENT
+
+not:
+
+    Job A → SENT
+    Job B → exception
+    Campaign → crashed
+    Job C → never processed
+
+Exceptions at connector boundaries must be safely translated into failure results where appropriate.
+
+---
+
+# 23. PAUSE / STOP RULE
+
+Worker must re-check campaign state between jobs.
+
+Expected:
+
+    RUNNING
+      ↓
+    send job
+      ↓
+    re-check state
+      ↓
+    PAUSED/STOPPED
+      ↓
+    stop processing
+
+Never process the entire job list without checking persisted campaign state.
+
+---
+
+# 24. THREADING RULES
+
+Every thread must have a clear owner and purpose.
+
+Before creating a thread ask:
+
+1. Why does this need a thread?
+2. Who owns it?
+3. How does it stop?
+4. What happens if it crashes?
+5. What happens during application shutdown?
+6. Can another thread accidentally access its state?
+
+Avoid unnecessary threads.
+
+---
+
+# 25. STREAMLIT RULES
+
+Streamlit reruns frequently.
+
+Never assume:
+
+    one Python process = one render
+
+Do not create long-lived browser sessions blindly inside UI render functions.
+
+Long-lived resources must be owned by an appropriate application/service layer.
+
+Avoid placing:
+
+- browser creation
+- Playwright initialization
+- worker ownership
+- persistent connection state
+
+inside page rendering functions.
+
+---
+
+# 26. TESTING RULES
+
+Every production feature must have tests.
+
+Preferred pyramid:
+
+    Unit tests
+       ↓
+    Component tests
+       ↓
+    Integration tests
+       ↓
+    E2E tests
+
+Do not replace unit tests with E2E tests.
+
+---
+
+# 27. TEST DOUBLES
+
+Real WhatsApp Web should NOT be required for normal test execution.
+
+Use:
+
+    FakeBrowserTransport
+    MockConnector
+    test fakes
+
+Tests must be:
+
+- deterministic
+- offline
+- fast
+- repeatable
+
+Real browser tests should be explicitly separated from normal CI/regression tests.
+
+---
+
+# 28. TEST NAMING
+
+Use descriptive names.
+
+Good:
+
+    test_sent_jobs_are_never_resent()
+
+Bad:
+
+    test_1()
+
+Tests should describe behavior, not implementation.
+
+---
+
+# 29. REGRESSION RULE
+
+After modifying production code:
+
+    pytest -q
+
+must pass.
+
+If a test fails:
+
+1. Determine whether the failure is caused by the change.
+2. Inspect the failing behavior.
+3. Fix the root cause.
+4. Re-run targeted tests.
+5. Re-run the complete suite.
+
+Never disable or weaken tests just to make the suite green.
+
+---
+
+# 30. NEVER DELETE TESTS TO FIX FAILURES
+
+Forbidden:
+
+- deleting failing tests
+- skipping tests without justification
+- weakening assertions
+- changing expected behavior without architectural reason
+- mocking away the feature being tested
+
+If behavior intentionally changes:
+
+1. Document why.
+2. Update implementation.
+3. Update test.
+4. Update phase decision document.
+
+---
+
+# 31. ARCHITECTURE TESTS
+
+Architecture tests are first-class tests.
+
+They should protect:
+
+- dependency direction
+- forbidden imports
+- browser ownership
+- service boundaries
+- UI isolation
+- no circular dependencies
+
+Do not bypass architecture tests.
+
+If an architecture test is wrong, fix the test based on the actual intended architecture.
+
+---
+
+# 32. DEPENDENCY RULE
+
+Before adding a package ask:
+
+1. Is it actually required?
+2. Is there already an existing abstraction?
+3. Does it increase maintenance cost?
+4. Does it introduce another competing framework?
+5. Can the existing architecture solve the problem?
+
+Avoid dependency creep.
+
+---
+
+# 33. PLAYWRIGHT RULE
+
+Playwright-specific code belongs in the browser transport layer.
+
+Do NOT import Playwright into:
+
+- CampaignService
+- CampaignWorker
+- repositories
+- database models
+- generic connector interfaces
+- UI
+
+Playwright should remain an implementation detail.
+
+---
+
+# 34. IMPORT RULE
+
+Avoid module-level imports of optional/heavy browser dependencies unless required.
+
+Prefer controlled/lazy loading when architecture requires it.
+
+But do not use lazy imports merely to hide dependency problems.
+
+Dependencies must still be documented and installed correctly.
+
+---
+
+# 35. ERROR HANDLING
+
+Errors should preserve useful context.
+
+Bad:
+
+    except Exception:
+        pass
+
+Good:
+
+    except Exception as exc:
+        return SendResult(
+            success=False,
+            error=f"{type(exc).__name__}: {exc}"
+        )
+
+Never silently swallow infrastructure failures.
+
+---
+
+# 36. LOGGING
+
+Use structured, meaningful logs.
+
+Logs should answer:
+
+- What happened?
+- Which component?
+- Which operation?
+- Was it successful?
+- What failed?
+- Is recovery possible?
+
+Never log:
+
+- passwords
+- session secrets
+- authentication tokens
+- sensitive personal information
+
+---
+
+# 37. SECURITY
+
+Never commit:
+
+    .env
+    session data
+    WhatsApp authentication state
+    browser profiles
+    cookies
+    tokens
+    API keys
+    credentials
+
+Ensure sensitive directories are ignored by Git.
+
+---
+
+# 38. WHATSAPP SESSION SAFETY
+
+Never accidentally delete or recreate a valid WhatsApp session during normal reconnect logic.
+
+Reconnect must distinguish between:
+
+    reconnect existing session
+
+and:
+
+    create new session
+
+A browser crash must not automatically destroy authentication state.
+
+---
+
+# 39. SEND SAFETY
+
+Never introduce uncontrolled high-speed bulk sending.
+
+All sending behavior must respect:
+
+- configured delay
+- campaign pause
+- campaign stop
+- connection state
+- failure handling
+
+Do not implement bypasses intended to evade WhatsApp restrictions or platform enforcement.
+
+---
+
+# 40. DUPLICATE PROTECTION
+
+Duplicate protection must exist at multiple layers where appropriate.
+
+At minimum:
+
+    Campaign/contact uniqueness
+    ↓
+    MessageJob uniqueness
+    ↓
+    Worker PENDING-only processing
+
+Never assume UI validation alone is sufficient.
+
+---
+
+# 41. DOCUMENTATION RULE
+
+When architecture changes, update documentation.
+
+At minimum consider:
+
+    README.md
+    DEVELOPMENT_RULES.md
+    PHASE_X_PLAN.md
+    PHASE_X_DECISIONS.md
+    PHASE_X_VERIFICATION.md
+    .env.example
+
+Do not allow documentation to describe an architecture that no longer exists.
+
+---
+
+# 42. DECISION RECORDS
+
+Important architectural decisions must be recorded.
+
+Examples:
+
+- Why BrowserExecutor owns the browser thread
+- Why WhatsAppService owns application connection state
+- Why the worker uses MessagingConnector
+- Why message snapshots are immutable
+- Why a shared WhatsApp session is used
+
+Do not rely on AI memory.
+
+---
+
+# 43. AI VIBE CODING RULE
+
+The AI is an implementation assistant, NOT the architect.
+
+AI may:
+
+- inspect
+- propose
+- implement
+- refactor
+- test
+- audit
+- document
+
+AI must not silently change architectural decisions.
+
+If a requested feature conflicts with architecture:
+
+    STOP
+      ↓
+    Explain conflict
+      ↓
+    Propose options
+      ↓
+    Choose deliberately
+      ↓
+    Document decision
+      ↓
+    Implement
+
+---
+
+# 44. SMALL CHANGE RULE
+
+Prefer:
+
+    1 feature
+    → small changes
+    → tests
+    → regression
+
+over:
+
+    rewrite entire application
+    → hope tests pass
+
+Do not perform large refactors while implementing unrelated features.
+
+---
+
+# 45. NO "CLEANUP WHILE I'M HERE"
+
+AI must NOT make unrelated cleanup changes.
+
+If task is:
+
+    "Add E2E testing"
+
+do NOT simultaneously:
+
+- rename services
+- restructure directories
+- rewrite repositories
+- change database models
+- replace Streamlit
+- replace SQLAlchemy
+- change connector interface
+
+Unless explicitly required.
+
+---
+
+# 46. REFACTORING RULE
+
+Refactoring is allowed only when:
+
+1. There is a demonstrated maintenance problem.
+2. The current behavior is covered by tests.
+3. The refactor has a clear boundary.
+4. No unrelated feature is mixed into the change.
+5. Full regression passes.
+
+---
+
+# 47. FILE OWNERSHIP MAP
+
+Before modifying a file, determine its responsibility.
+
+    app/config.py
+        Configuration
+
+    app/models/
+        Database models
+
+    app/repositories/
+        Database access
+
+    app/services/
+        Business/application orchestration
+
+    app/worker/
+        Background campaign execution
+
+    app/messaging/base.py
+        Messaging abstraction
+
+    app/messaging/mock_connector.py
+        Deterministic mock provider
+
+    app/messaging/factory.py
+        Connector/provider selection
+
+    app/messaging/whatsapp_web_connector.py
+        WhatsApp connector
+
+    app/messaging/browser_executor.py
+        Browser command execution/thread ownership
+
+    app/messaging/transport.py
+        Browser automation transport
+
+    app/messaging/session_lock.py
+        Session exclusivity
+
+    app/messaging/connection_state.py
+        Connection state machine
+
+    app/services/whatsapp_service.py
+        Application-level WhatsApp state/lifecycle
+
+    app/ui/
+        Streamlit presentation
+
+    tests/
+        Automated verification
+
+---
+
+# 48. CHANGE IMPACT ANALYSIS
+
+Before changing a shared component, identify:
+
+    Who imports it?
+    Who calls it?
+    Who implements it?
+    Which tests depend on it?
+    Which architecture rules depend on it?
+
+Especially dangerous files:
+
+- app/messaging/base.py
+- app/config.py
+- campaign_service.py
+- campaign_worker.py
+- database models
+- repositories
+- whatsapp_service.py
+- browser_executor.py
+
+These require extra caution.
+
+---
+
+# 49. PHASE COMPLETION CRITERIA
+
+A phase is COMPLETE only when all are true:
+
+[ ] Implementation complete
+[ ] Required architecture exists
+[ ] Tests exist
+[ ] Tests pass
+[ ] Regression passes
+[ ] Error paths tested
+[ ] Integration boundaries verified
+[ ] Configuration documented
+[ ] Security reviewed
+[ ] No unexpected file modifications
+[ ] Documentation updated
+[ ] Phase verification report generated
+
+"Code exists" does not mean "phase complete".
+
+---
+
+# 50. FINAL AI AUDIT
+
+Before declaring a task complete, AI must answer:
+
+## Implementation
+
+- What changed?
+- Why was it changed?
+- Which files changed?
+
+## Architecture
+
+- Does dependency direction remain valid?
+- Did any boundary get violated?
+- Were new dependencies introduced?
+
+## Testing
+
+- How many tests ran?
+- How many passed?
+- Any skipped?
+- Any warnings/errors?
+
+## Regression
+
+- Did previous phase tests remain green?
+
+## Safety
+
+- Any secrets?
+- Any session/auth changes?
+- Any uncontrolled background threads?
+- Any duplicate-send risk?
+
+## Git
+
+- What does git status show?
+- Any unexpected files?
+- Any generated files?
+
+Only then may the AI say:
+
+    COMPLETE
+
+---
+
+# 51. CURRENT PROJECT DEVELOPMENT PRIORITY
+
+Phase 8 is COMPLETE.
+
+Next:
+
+    Phase 9 — Integration + E2E Testing
+
+Phase 9 should focus on:
+
+1. UI → CampaignService
+2. CampaignService → Worker
+3. Worker → MessagingConnector
+4. MessagingConnector → BrowserExecutor
+5. BrowserExecutor → FakeBrowserTransport
+6. Database lifecycle
+7. Connection lifecycle
+8. Failure recovery
+9. Application restart behavior
+10. Pause/resume/stop
+11. Session-loss recovery
+12. Duplicate protection
+
+Do not immediately add new product features.
+
+First prove the existing system works as one coherent application.
+
+---
+
+# 52. PHASE 9 BOUNDARY
+
+Phase 9 must NOT become a second implementation of Phase 8.
+
+Do not rewrite:
+
+- WhatsAppWebConnector
+- BrowserExecutor
+- WhatsAppService
+
+unless E2E testing exposes a genuine defect.
+
+The goal is verification, not unnecessary rewriting.
+
+---
+
+# 53. DEFINITION OF DONE
+
+The project is considered production-ready for the current milestone only when:
+
+    Architecture
+        +
+    Implementation
+        +
+    Tests
+        +
+    Integration
+        +
+    Recovery
+        +
+    Documentation
+        +
+    Security
+        +
+    Regression
+
+are all verified.
+
+---
+
+# 54. MOST IMPORTANT RULE
+
+When in doubt:
+
+    READ THE CODE
+        ↓
+    READ THE TESTS
+        ↓
+    TRACE THE DEPENDENCY
+        ↓
+    UNDERSTAND THE OWNER
+        ↓
+    MAKE THE SMALLEST CHANGE
+        ↓
+    TEST EVERYTHING
+
+Never guess.
+
+Never blindly rewrite.
+
+Never trust an AI-generated assumption over the actual repository.
+
+The repository is the source of truth.
